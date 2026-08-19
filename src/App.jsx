@@ -1,14 +1,33 @@
+import { useState } from 'react'
 import { useEntries } from './hooks/useEntries'
-import EntryForm from './components/EntryForm'
-import EntryFilters from './components/EntryFilters'
-import PlatformSummary from './components/PlatformSummary'
-import MonthlySummary from './components/MonthlySummary'
+import Sidebar from './components/Sidebar'
+import Header from './components/Header'
+import EntryModal from './components/EntryModal'
+import StatCards from './components/StatCards'
+import EarningsChart from './components/EarningsChart'
+import PlatformPerformance from './components/PlatformPerformance'
+import GoalProgress from './components/GoalProgress'
+import RecentEntries from './components/RecentEntries'
 import EntryList from './components/EntryList'
+import EntryFilters from './components/EntryFilters'
+import CalendarView from './components/CalendarView'
+import AnalyticsView from './components/AnalyticsView'
+import PlatformsView from './components/PlatformsView'
+import ReportsView from './components/ReportsView'
+import SettingsView from './components/SettingsView'
 import './App.css'
+
+function getGreeting() {
+  const h = new Date().getHours()
+  if (h < 12) return 'Good morning'
+  if (h < 18) return 'Good afternoon'
+  return 'Good evening'
+}
 
 export default function App() {
   const {
     entries,
+    allEntries,
     filters,
     setFilters,
     addEntry,
@@ -16,39 +35,126 @@ export default function App() {
     deleteEntry,
     totalsByPlatform,
     grandTotal,
+    previousPeriod,
+    monthlyEarnings,
+    theme,
+    toggleTheme,
   } = useEntries()
 
+  const [activeView, setActiveView] = useState('dashboard')
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [modalOpen, setModalOpen] = useState(false)
+  const [modalKey, setModalKey] = useState(0)
+
+  function handleFilterPlatform(platform) {
+    setFilters({ ...filters, platform })
+    setActiveView('entries')
+  }
+
   return (
-    <div className="dashboard">
-      <h1>Minerva Task Dashboard</h1>
+    <div className="app-layout">
+      <Sidebar
+        activeView={activeView}
+        onViewChange={setActiveView}
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+      />
 
-      <section>
-        <h2>Log an entry</h2>
-        <EntryForm onAdd={addEntry} />
-      </section>
+      <main className="app-main">
+        <Header
+          activeView={activeView}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onAddEntry={() => { setModalOpen(true); setModalKey((k) => k + 1) }}
+          onToggleSidebar={() => setSidebarOpen((o) => !o)}
+        />
 
-      <section>
-        <h2>Filters</h2>
-        <EntryFilters filters={filters} onChange={setFilters} />
-      </section>
+        <div className="app-content">
+          {activeView === 'dashboard' && (
+            <>
+              <div className="greeting">
+                <h1>{getGreeting()} 👋</h1>
+                <p className="greeting-subtitle">Here's your work overview.</p>
+              </div>
 
-      <section>
-        <h2>By platform</h2>
-        <PlatformSummary totalsByPlatform={totalsByPlatform} />
-        <p className="grand-total">
-          Total: {grandTotal.hours.toFixed(2)}h — ${grandTotal.earnings.toFixed(2)}
-        </p>
-      </section>
+              <StatCards
+                grandTotal={grandTotal}
+                totalsByPlatform={totalsByPlatform}
+                entries={entries}
+                previousPeriod={previousPeriod}
+              />
 
-      <section>
-        <h2>By month</h2>
-        <MonthlySummary entries={entries} />
-      </section>
+              <div className="dashboard-grid">
+                <EarningsChart entries={allEntries} />
+                <GoalProgress monthlyEarnings={monthlyEarnings} />
+              </div>
 
-      <section>
-        <h2>Recent entries</h2>
-        <EntryList entries={entries} onUpdate={updateEntry} onDelete={deleteEntry} />
-      </section>
+              <div className="section">
+                <PlatformPerformance
+                  totalsByPlatform={totalsByPlatform}
+                  onFilterPlatform={handleFilterPlatform}
+                />
+              </div>
+
+              <div className="section">
+                <RecentEntries
+                  entries={entries}
+                  onUpdate={updateEntry}
+                  onDelete={deleteEntry}
+                  onViewAll={() => setActiveView('entries')}
+                />
+              </div>
+            </>
+          )}
+
+          {activeView === 'entries' && (
+            <>
+              <div className="section">
+                <div className="section-header">
+                  <h2>Work Entries</h2>
+                  <button className="btn btn-primary" onClick={() => { setModalOpen(true); setModalKey((k) => k + 1) }}>
+                    + Add Entry
+                  </button>
+                </div>
+                <div className="section" style={{ marginBottom: '16px' }}>
+                  <EntryFilters filters={filters} onChange={setFilters} />
+                </div>
+                <EntryList entries={entries} onUpdate={updateEntry} onDelete={deleteEntry} />
+              </div>
+            </>
+          )}
+
+          {activeView === 'calendar' && (
+            <CalendarView entries={allEntries} />
+          )}
+
+          {activeView === 'analytics' && (
+            <AnalyticsView
+              entries={allEntries}
+              grandTotal={grandTotal}
+            />
+          )}
+
+          {activeView === 'platforms' && (
+            <PlatformsView entries={allEntries} totalsByPlatform={totalsByPlatform} />
+          )}
+
+          {activeView === 'reports' && (
+            <ReportsView entries={allEntries} />
+          )}
+
+          {activeView === 'settings' && (
+            <SettingsView theme={theme} onToggleTheme={toggleTheme} />
+          )}
+        </div>
+      </main>
+
+      <EntryModal
+        key={modalKey}
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onAdd={addEntry}
+      />
     </div>
   )
 }

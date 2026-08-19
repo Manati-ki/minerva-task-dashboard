@@ -5,10 +5,20 @@ import EntryRow from './EntryRow'
 
 const entry = { id: '1', date: '2026-08-01', platform: 'Outlier AI', hours: '2', earnings: '15' }
 
+function renderRow(props = {}) {
+  return render(
+    <table>
+      <tbody>
+        <EntryRow entry={entry} onUpdate={() => {}} onDelete={() => {}} {...props} />
+      </tbody>
+    </table>
+  )
+}
+
 describe('EntryRow', () => {
   it('enters edit mode and saves changes', async () => {
     const onUpdate = vi.fn()
-    render(<EntryRow entry={entry} onUpdate={onUpdate} onDelete={() => {}} />)
+    renderRow({ onUpdate })
 
     await userEvent.click(screen.getByLabelText(/edit entry/i))
 
@@ -22,7 +32,7 @@ describe('EntryRow', () => {
 
   it('cancel discards changes', async () => {
     const onUpdate = vi.fn()
-    render(<EntryRow entry={entry} onUpdate={onUpdate} onDelete={() => {}} />)
+    renderRow({ onUpdate })
 
     await userEvent.click(screen.getByLabelText(/edit entry/i))
     await userEvent.click(screen.getByText('Cancel'))
@@ -32,7 +42,7 @@ describe('EntryRow', () => {
   })
 
   it('returns focus to the edit button after saving', async () => {
-    render(<EntryRow entry={entry} onUpdate={() => {}} onDelete={() => {}} />)
+    renderRow()
 
     await userEvent.click(screen.getByLabelText(/edit entry/i))
     await userEvent.click(screen.getByText('Save'))
