@@ -1,52 +1,64 @@
 import { DEFAULT_PLATFORMS } from '../data/platforms'
+import { IconX } from './Icons'
 
 export default function EntryFilters({ filters, onChange }) {
-  function update(field, value) {
-    onChange({ ...filters, [field]: value })
-  }
+  const hasFilters = filters.platform || filters.from || filters.to || filters.search
 
   return (
-    <div className="entry-filters">
-      <label htmlFor="filter-platform">
-        Platform
+    <div className="filter-bar">
+      <div className="form-group" style={{ flex: 1, minWidth: '180px' }}>
+        <input
+          type="text"
+          className="form-input"
+          placeholder="Search entries..."
+          value={filters.search || ''}
+          onChange={(e) => onChange({ ...filters, search: e.target.value })}
+          aria-label="Search entries"
+        />
+      </div>
+
+      <div className="form-group">
         <select
-          id="filter-platform"
+          className="form-select"
           value={filters.platform}
-          onChange={(e) => update('platform', e.target.value)}
+          onChange={(e) => onChange({ ...filters, platform: e.target.value })}
+          aria-label="Filter by platform"
         >
           <option value="">All platforms</option>
           {DEFAULT_PLATFORMS.map((p) => (
             <option key={p.id} value={p.name}>{p.name}</option>
           ))}
         </select>
-      </label>
+      </div>
 
-      <label htmlFor="filter-from">
-        From
+      <div className="form-group">
         <input
-          id="filter-from"
           type="date"
+          className="form-input"
           value={filters.from}
-          onChange={(e) => update('from', e.target.value)}
+          onChange={(e) => onChange({ ...filters, from: e.target.value })}
+          aria-label="From date"
         />
-      </label>
+      </div>
 
-      <label htmlFor="filter-to">
-        To
+      <div className="form-group">
         <input
-          id="filter-to"
           type="date"
+          className="form-input"
           value={filters.to}
-          onChange={(e) => update('to', e.target.value)}
+          onChange={(e) => onChange({ ...filters, to: e.target.value })}
+          aria-label="To date"
         />
-      </label>
+      </div>
 
-      {(filters.platform || filters.from || filters.to) && (
+      {hasFilters && (
         <button
-          type="button"
-          onClick={() => onChange({ platform: '', from: '', to: '' })}
+          className="btn btn-ghost btn-sm"
+          onClick={() => onChange({ platform: '', from: '', to: '', search: '' })}
+          aria-label="Clear all filters"
         >
-          Clear filters
+          <IconX style={{ width: 14, height: 14 }} />
+          Clear
         </button>
       )}
     </div>

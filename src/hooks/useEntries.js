@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 
 const STORAGE_KEY = 'minerva-entries'
+const THEME_STORAGE_KEY = 'minerva-theme'
 
 export function useEntries() {
   const [entries, setEntries] = useState(() => {
@@ -12,11 +13,28 @@ export function useEntries() {
     }
   })
 
-  const [filters, setFilters] = useState({ platform: '', from: '', to: '' })
+  const [filters, setFilters] = useState({ platform: '', from: '', to: '', search: '' })
+
+  const [theme, setTheme] = useState(() => {
+    try {
+      const stored = localStorage.getItem(THEME_STORAGE_KEY)
+      if (stored) return stored
+    } catch { /* ignore */ }
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  })
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
   }, [entries])
+
+  useEffect(() => {
+    localStorage.setItem(THEME_STORAGE_KEY, theme)
+    document.documentElement.setAttribute('data-theme', theme)
+  }, [theme])
+
+  function toggleTheme() {
+    setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
+  }
 
   const addEntry = (entry) => {
     setEntries((prev) => [
@@ -40,6 +58,15 @@ export function useEntries() {
       if (filters.platform && e.platform !== filters.platform) return false
       if (filters.from && e.date < filters.from) return false
       if (filters.to && e.date > filters.to) return false
+      if (filters.search) {
+        const q = filters.search.toLowerCase()
+        const match =
+          e.platform.toLowerCase().includes(q) ||
+          e.date.includes(q) ||
+          String(e.hours).includes(q) ||
+          String(e.earnings).includes(q)
+        if (!match) return false
+      }
       return true
     })
   }, [entries, filters])
@@ -64,8 +91,29 @@ export function useEntries() {
     )
   }, [filteredEntries])
 
+  const previousPeriod = useMemo(() => {
+    const now = new Date()
+    const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+    const lastMonth = `${lastMonthDate.getFullYear()}-${String(lastMonthDate.getMonth() + 1).padStart(2, '0')}`
+
+    const prevEntries = entries.filter((e) => e.date.slice(0, 7) === lastMonth)
+    const hours = prevEntries.reduce((sum, e) => sum + Number(e.hours), 0)
+    const earnings = prevEntries.reduce((sum, e) => sum + Number(e.earnings), 0)
+
+    return { hours, earnings }
+  }, [entries])
+
+  const monthlyEarnings = useMemo(() => {
+    const now = new Date()
+    const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+    return entries
+      .filter((e) => e.date.slice(0, 7) === thisMonth) // eslint-disable-line no-unused-vars
+      .reduce((sum, e) => sum + Number(e.earnings), 0)
+  }, [entries])
+
   return {
     entries: filteredEntries,
+    allEntries: entries,
     filters,
     setFilters,
     addEntry,
@@ -73,5 +121,9 @@ export function useEntries() {
     deleteEntry,
     totalsByPlatform,
     grandTotal,
+    previousPeriod,
+    monthlyEarnings,
+    theme,
+    toggleTheme,
   }
 }
