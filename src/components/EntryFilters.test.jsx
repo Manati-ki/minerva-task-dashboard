@@ -10,7 +10,7 @@ describe('EntryFilters', () => {
       <EntryFilters filters={{ platform: '', from: '', to: '' }} onChange={onChange} />
     )
 
-    await userEvent.selectOptions(screen.getByRole('combobox'), 'Outlier AI')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /filter by platform/i }), 'Outlier AI')
 
     expect(onChange).toHaveBeenCalledWith({ platform: 'Outlier AI', from: '', to: '' })
   })
@@ -19,11 +19,11 @@ describe('EntryFilters', () => {
     const { rerender } = render(
       <EntryFilters filters={{ platform: '', from: '', to: '' }} onChange={() => {}} />
     )
-    expect(screen.queryByText('Clear filters')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /clear all filters/i })).not.toBeInTheDocument()
 
     rerender(
       <EntryFilters filters={{ platform: 'Appen', from: '', to: '' }} onChange={() => {}} />
     )
-    expect(screen.getByText('Clear filters')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /clear all filters/i })).toBeInTheDocument()
   })
 })
